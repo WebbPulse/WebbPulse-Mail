@@ -119,14 +119,3 @@ variable "complaint_rate_alarm_threshold" {
   type        = number
   default     = 0.0005
 }
-
-variable "inbound_test_subdomains" {
-  description = "Labels under webbpulse.com the catch-all rule also receives for, so SES inbound can be tested end to end through a subdomain whose MX points at SES while the apex MX still points at Google. Remove once the apex MX is cut over."
-  type        = list(string)
-  default     = ["ses-inbound-test"]
-
-  validation {
-    condition     = alltrue([for label in var.inbound_test_subdomains : can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", label))])
-    error_message = "inbound_test_subdomains must be single DNS labels."
-  }
-}
