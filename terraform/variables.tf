@@ -1,0 +1,121 @@
+variable "aws_region" {
+  description = "Region SES receives and sends in. Inbound SES endpoints exist only in some regions, and the active receipt rule set is per region."
+  type        = string
+  default     = "us-west-2"
+}
+
+variable "environment" {
+  description = "Deployment environment pushed by WebbPulse-Platform. This root has production only."
+  type        = string
+  default     = "production"
+
+  validation {
+    condition     = var.environment == "production"
+    error_message = "WebbPulse-Mail has no staging: environment must be production."
+  }
+}
+
+variable "staging_profile" {
+  description = "Staging profile pushed by WebbPulse-Platform. Mail has no staging environment, so it is informational only."
+  type        = string
+  default     = "full"
+
+  validation {
+    condition     = contains(["none", "reduced", "full"], var.staging_profile)
+    error_message = "staging_profile must be one of none, reduced or full."
+  }
+}
+
+variable "staging_access_gate" {
+  description = "Staging access gate flag pushed by WebbPulse-Platform. Mail has no web front end, so it must stay false."
+  type        = bool
+  default     = false
+}
+
+variable "staging_access_users" {
+  description = "Staging access gate users pushed by WebbPulse-Platform. Mail has no web front end, so it must stay empty."
+  type        = list(string)
+  default     = []
+}
+
+variable "route53_zone_id" {
+  description = "Hosted zone id of webbpulse.com, owned by WebbPulse-Platform in the management account. Only the Easy DKIM CNAMEs are written into it."
+  type        = string
+
+  validation {
+    condition     = can(regex("^Z[A-Z0-9]+$", var.route53_zone_id))
+    error_message = "route53_zone_id must be a Route 53 hosted zone id."
+  }
+}
+
+variable "route53_write_role_arn" {
+  description = "WebbPulse-Mail-Route53 in the management account, which may write CNAMEs at *._domainkey.webbpulse.com only. Pushed by WebbPulse-Platform."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", var.route53_write_role_arn))
+    error_message = "route53_write_role_arn must be an IAM role ARN."
+  }
+}
+
+variable "route53_read_role_arn" {
+  description = "Read-only counterpart of route53_write_role_arn, assumed during plans on the WebbPulse control plane. Pushed by WebbPulse-Platform."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", var.route53_read_role_arn))
+    error_message = "route53_read_role_arn must be an IAM role ARN."
+  }
+}
+
+variable "webbpulse_run_phase" {
+  description = "Run phase the WebbPulse control plane exports as TF_VAR_webbpulse_run_phase: plan assumes route53_read_role_arn and apply route53_write_role_arn. Ephemeral so a saved plan never carries plan into its apply."
+  type        = string
+  default     = "apply"
+  ephemeral   = true
+
+  validation {
+    condition     = contains(["plan", "apply"], var.webbpulse_run_phase)
+    error_message = "webbpulse_run_phase must be plan or apply."
+  }
+}
+
+variable "forward_to" {
+  description = "Seed for the forwarder's default destinations: where mail to any webbpulse.com address no route matches is delivered. Read once at create; edit the SSM routing parameter after that."
+  type        = list(string)
+  default     = ["tylert2610@gmail.com"]
+
+  validation {
+    condition     = length(var.forward_to) > 0
+    error_message = "forward_to must name at least one destination, or every inbound message is dropped."
+  }
+}
+
+variable "alert_emails" {
+  description = "Addresses subscribed to the SES bounce, complaint, reject and reputation alarm topic. Each subscription must be confirmed from its inbox."
+  type        = list(string)
+  default     = ["tylert2610@gmail.com"]
+}
+
+variable "message_retention_days" {
+  description = "Days a raw inbound message is kept in the inbound bucket before lifecycle expiry."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.message_retention_days >= 1 && floor(var.message_retention_days) == var.message_retention_days
+    error_message = "message_retention_days must be a whole number of at least 1."
+  }
+}
+
+variable "bounce_rate_alarm_threshold" {
+  description = "Reputation.BounceRate at which the alarm fires, as a fraction. AWS reviews an account at 0.05."
+  type        = number
+  default     = 0.02
+}
+
+variable "complaint_rate_alarm_threshold" {
+  description = "Reputation.ComplaintRate at which the alarm fires, as a fraction. AWS reviews an account at 0.001."
+  type        = number
+  default     = 0.0005
+}
