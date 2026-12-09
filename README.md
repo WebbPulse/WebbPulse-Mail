@@ -1,2 +1,22 @@
 # WebbPulse-Mail
 Terraform for the WebbPulse Mail account (007773500034): organization mail for webbpulse.com on SES - identities, the active receipt rule set, the inbound bucket, the forwarder Lambda, SNS and the SMTP user. State on the WebbPulse Terraform control plane workspace WebbPulse-Mail.
+
+## Layout
+
+- `terraform/main.tf`: the webbpulse.com SES identity with Easy DKIM (`ses-mail-domain`, `record_mode = "dkim_only"`). Only the three DKIM CNAMEs are written, through `WebbPulse-Mail-Route53`. MX, SPF, DMARC and MAIL FROM records live in WebbPulse-Platform `locals_dns.tf`; the `zone_owner_records` output lists what that root needs.
+- `terraform/inbound.tf`: the inbound bucket (SSE-S3, 30-day expiry, SES-only put scoped by source account and rule set) and the active receipt rule set with one catch-all rule for `webbpulse.com`. The rule matches every address on the domain, plus-addressed ones included, scans for spam and viruses, writes to S3, then invokes the forwarder asynchronously.
+- `terraform/forwarder.tf`: the `ses-forwarder` Lambda. Routing lives in the SSM parameter named by the `forwarder_routes_parameter_name` output; edit it in place to add routes, no deploy needed.
+- `terraform/notifications.tf`: configuration set, SNS topic for bounce, complaint and reject events, identity notification topics, and reputation alarms.
+- `terraform/smtp.tf`: the IAM user for Gmail send-as, allowed only `ses:SendRawEmail` with `ses:FromAddress` matching `*@webbpulse.com`.
+
+Only one receipt rule set can be active per account and region. This account's us-west-2 rule set belongs to this root; never activate another one here, and never apply this root's rule set in another product's account.
+
+## Rotating the SMTP credential
+
+The SMTP user's access key is never created by Terraform, so it never reaches state.
+
+1. Create a second access key for `webbpulse-mail-smtp` in the mail account.
+2. Derive the SES SMTP password from the secret key with the SigV4 SMTP derivation for us-west-2 (AWS documents the algorithm under "Obtaining Amazon SES SMTP credentials").
+3. Write the access key id as the username and the derived password into the 1Password item `WebbPulse Mail SMTP` in the `WebbPulse Platform` vault, straight from the command's output, never through a terminal transcript.
+4. Update the Gmail "Send mail as" entry for each address to the new username and password (`email-smtp.us-west-2.amazonaws.com`, port 587, TLS).
+5. Send a test message from Gmail as the address, then deactivate and delete the old key.
