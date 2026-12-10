@@ -83,11 +83,17 @@ jobs:
       - name: Run TFLint
         run: tflint --format compact
 
+  standards:
+    name: Standards
+    uses: WebbPulse/.github/.github/workflows/standards.yml@f1abd15f83d8ebc0137a58f0c103283cd3ceb67c # v3.51.0
+    permissions:
+      contents: read
+
   all-checks-passed:
     name: all-checks-passed
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [actionlint, terraform]
+    needs: [actionlint, terraform, standards]
     if: always()
     steps:
       - name: Fail unless every upstream job succeeded
