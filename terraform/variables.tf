@@ -119,3 +119,14 @@ variable "complaint_rate_alarm_threshold" {
   type        = number
   default     = 0.0005
 }
+
+variable "trusted_sender_domains" {
+  description = "From domains whose SES spam FAIL the forwarder excuses when the message passes DMARC: vendors whose verification codes and account mail must not be dropped. A subdomain of a listed domain matches; virus and DMARC failures always drop."
+  type        = list(string)
+  default     = ["microsoft.com", "accounts.google.com", "github.com"]
+
+  validation {
+    condition     = alltrue([for domain in var.trusted_sender_domains : can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", domain))])
+    error_message = "trusted_sender_domains must hold lowercase domain names such as example.com."
+  }
+}
