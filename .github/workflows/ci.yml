@@ -15,13 +15,12 @@ concurrency:
 env:
   TERRAFORM_VERSION: "1.16.4"
   TFLINT_VERSION: "v0.66.0"
-  ACTIONLINT_VERSION: "1.7.12"
 
 jobs:
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,10 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Lint the workflows
-        run: |
-          set -euo pipefail
-          bash <(curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION" "$RUNNER_TEMP"
-          "$RUNNER_TEMP/actionlint" -color
+        uses: WebbPulse/.github/actions/workflow-lint@19bd1f4b273b27471a843509865e2930908d40f1 # v3.89.0
 
   terraform:
     name: Terraform fmt, validate and tflint
