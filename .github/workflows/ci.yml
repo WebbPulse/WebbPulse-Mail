@@ -17,18 +17,17 @@ env:
   TFLINT_VERSION: "v0.66.0"
 
 jobs:
-  actionlint:
-    name: actionlint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+  workflow-lint:
+    name: Lint workflows
+    uses: WebbPulse/.github/.github/workflows/workflow-lint.yml@v3
+    permissions:
+      contents: read
 
-      - name: Lint the workflows
-        uses: WebbPulse/.github/actions/workflow-lint@19bd1f4b273b27471a843509865e2930908d40f1 # v3.89.0
+  dependency-pins:
+    name: Dependency pins
+    uses: WebbPulse/.github/.github/workflows/dependency-pins.yml@v3
+    permissions:
+      contents: read
 
   terraform:
     name: Terraform fmt, validate and tflint
@@ -61,10 +60,6 @@ jobs:
         run: |
           set -euo pipefail
           perl -0pi -e 's#source\s*=\s*"terraform\.webbpulse\.com/WebbPulse/platform-modules/aws//([^"]+)"\s*\n\s*version\s*=\s*"([0-9.]+)"#source = "git::https://github.com/WebbPulse/terraform-aws-platform-modules.git//$1?ref=v$2"#g' ./*.tf
-          if grep -n "terraform.webbpulse.com/" ./*.tf; then
-            echo "::error::a registry module source was not rewritten; pin it to an exact version"
-            exit 1
-          fi
 
       - name: Initialise without a backend
         run: terraform init -backend=false -input=false -lockfile=readonly -no-color
@@ -90,7 +85,7 @@ jobs:
     name: all-checks-passed
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [actionlint, terraform, standards]
+    needs: [workflow-lint, dependency-pins, terraform, standards]
     if: always()
     steps:
       - name: Fail unless every upstream job succeeded
@@ -98,7 +93,11 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          if echo "$RESULTS" | grep -Eq '"result": *"(failure|cancelled|skipped)"'; then
-            echo "::error::at least one upstream job did not succeed"
-            exit 1
-          fi
+          echo "$RESULTS"
+          for required in workflow-lint dependency-pins terraform standards; do
+            result="$(echo "$RESULTS" | jq -r --arg job "$required" '.[$job].result')"
+            if [ "$result" != "success" ]; then
+              echo "::error::$required did not succeed: $result"
+              exit 1
+            fi
+          done
