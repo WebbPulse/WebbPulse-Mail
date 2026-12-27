@@ -46,13 +46,29 @@ resource "aws_s3_bucket_lifecycle_configuration" "inbound" {
       days_after_initiation = 1
     }
   }
+
+  rule {
+    id     = "expire-test-inbox"
+    status = "Enabled"
+
+    filter {
+      prefix = local.test_inbox_object_prefix
+    }
+
+    expiration {
+      days = var.test_inbox_retention_days
+    }
+  }
 }
 
 data "aws_iam_policy_document" "inbound_bucket" {
   statement {
-    sid       = "AllowSesPut"
-    actions   = ["s3:PutObject"]
-    resources = ["${aws_s3_bucket.inbound.arn}/${local.inbound_object_prefix}*"]
+    sid     = "AllowSesPut"
+    actions = ["s3:PutObject"]
+    resources = [
+      "${aws_s3_bucket.inbound.arn}/${local.inbound_object_prefix}*",
+      "${aws_s3_bucket.inbound.arn}/${local.test_inbox_object_prefix}*",
+    ]
 
     principals {
       type        = "Service"

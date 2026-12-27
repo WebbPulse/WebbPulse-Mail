@@ -10,6 +10,17 @@ locals {
   inbound_bucket_name   = "${local.name}-inbound-${local.account_id}"
   inbound_object_prefix = "inbound/"
 
+  test_inbox_object_prefix = "test-inbox/"
+  test_inboxes = {
+    for key, inbox in var.test_inboxes : key => {
+      address               = "${key}@${local.domain}"
+      object_prefix         = "${local.test_inbox_object_prefix}${key}/"
+      rule_name             = "${local.name}-test-inbox-${key}"
+      reader_principal_arns = inbox.reader_principal_arns
+      reader_account_ids    = distinct([for arn in inbox.reader_principal_arns : split(":", arn)[4]])
+    }
+  }
+
   forwarder_from_address = "forwarder@${local.domain}"
   smtp_from_pattern      = "*@${local.domain}"
 
