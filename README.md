@@ -20,3 +20,4 @@ The SMTP user's access key is never created by Terraform, so it never reaches st
 3. Write the access key id as the username and the derived password into the 1Password item `WebbPulse Mail SMTP` in the `WebbPulse Platform` vault, straight from the command's output, never through a terminal transcript.
 4. Update the Gmail "Send mail as" entry for each address to the new username and password (`email-smtp.us-west-2.amazonaws.com`, port 587, TLS).
 5. Send a test message from Gmail as the address, then deactivate and delete the old key.
+
