@@ -1,6 +1,6 @@
 module "forwarder" {
   source  = "terraform.webbpulse.com/WebbPulse/platform-modules/aws//modules/ses-forwarder"
-  version = "2.99.0"
+  version = "2.101.0"
 
   name                   = local.name
   mail_bucket_name       = aws_s3_bucket.inbound.id
