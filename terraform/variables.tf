@@ -130,3 +130,36 @@ variable "trusted_sender_domains" {
     error_message = "trusted_sender_domains must hold lowercase domain names such as example.com."
   }
 }
+
+variable "test_inboxes" {
+  description = "Store-only test inboxes, keyed by local part: mail to <key>@webbpulse.com is written under test-inbox/<key>/ in the inbound bucket and never forwarded, by its own receipt rule ahead of the catch-all and by the forwarder's store-only list. reader_principal_arns are the IAM roles, normally a product's staging e2e role, that may assume the inbox's reader role, which can list and get objects under that prefix only."
+  type = map(object({
+    reader_principal_arns = list(string)
+  }))
+  default = {
+    flagvane-staging = {
+      reader_principal_arns = ["arn:aws:iam::564612156413:role/flagvane-staging-github-actions-deploy"]
+    }
+  }
+
+  validation {
+    condition     = alltrue([for key in keys(var.test_inboxes) : can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", key)) && length(key) <= 32])
+    error_message = "Each test_inboxes key must be a lowercase local part of letters, digits and single hyphens, at most 32 characters, such as flagvane-staging."
+  }
+
+  validation {
+    condition     = alltrue([for inbox in values(var.test_inboxes) : length(inbox.reader_principal_arns) > 0 && alltrue([for arn in inbox.reader_principal_arns : can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$", arn))])])
+    error_message = "Each test inbox needs at least one reader in reader_principal_arns, and each must be an IAM role ARN."
+  }
+}
+
+variable "test_inbox_retention_days" {
+  description = "Days a message in a test inbox is kept before lifecycle expiry. Test mail can carry live tokens, so it is kept far shorter than message_retention_days."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.test_inbox_retention_days >= 1 && var.test_inbox_retention_days <= 7 && floor(var.test_inbox_retention_days) == var.test_inbox_retention_days
+    error_message = "test_inbox_retention_days must be a whole number from 1 to 7."
+  }
+}
