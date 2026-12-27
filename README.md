@@ -21,3 +21,4 @@ The SMTP user's access key is never created by Terraform, so it never reaches st
 4. Update the Gmail "Send mail as" entry for each address to the new username and password (`email-smtp.us-west-2.amazonaws.com`, port 587, TLS).
 5. Send a test message from Gmail as the address, then deactivate and delete the old key.
 
+
