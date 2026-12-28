@@ -18,3 +18,29 @@ provider "aws" {
     tags = local.common_tags
   }
 }
+
+provider "aws" {
+  alias  = "carmodpicker_dns"
+  region = var.aws_region
+
+  assume_role {
+    role_arn = local.product_dns_role_arns["carmodpicker.com"]
+  }
+
+  default_tags {
+    tags = local.common_tags
+  }
+}
+
+provider "aws" {
+  alias  = "flagvane_dns"
+  region = var.aws_region
+
+  assume_role {
+    role_arn = local.product_dns_role_arns["flagvane.dev"]
+  }
+
+  default_tags {
+    tags = local.common_tags
+  }
+}

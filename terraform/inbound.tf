@@ -125,7 +125,7 @@ resource "aws_ses_active_receipt_rule_set" "this" {
 resource "aws_ses_receipt_rule" "inbound" {
   name          = local.inbound_rule_name
   rule_set_name = aws_ses_receipt_rule_set.this.rule_set_name
-  recipients    = [local.domain]
+  recipients    = local.receiving_domains
   enabled       = true
   scan_enabled  = true
   tls_policy    = "Optional"
