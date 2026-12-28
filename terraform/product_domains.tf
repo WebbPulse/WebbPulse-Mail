@@ -10,6 +10,21 @@ locals {
       zone_id       = "Z017559213X77H879LBBD"
       dns_role_name = "WebbPulse-Mail-Route53-Flagvane"
     }
+    "watchlamp.dev" = {
+      account_id    = "860922940110"
+      zone_id       = "Z01462541UQK6J7SFITT6"
+      dns_role_name = "WebbPulse-Mail-Route53-Watchlamp"
+    }
+    "waxtrail.dev" = {
+      account_id    = "217411213310"
+      zone_id       = "Z09119392KWZHXQM8H1D2"
+      dns_role_name = "WebbPulse-Mail-Route53-Waxtrail"
+    }
+    "spanwake.dev" = {
+      account_id    = "244525753875"
+      zone_id       = "Z03984451EINX87ROMSEA"
+      dns_role_name = "WebbPulse-Mail-Route53-Spanwake"
+    }
   }
 
   product_dns_role_arns = {
@@ -53,6 +68,51 @@ module "flagvane_mail_records" {
   domain            = "flagvane.dev"
   zone_id           = local.product_domains["flagvane.dev"].zone_id
   dkim_tokens       = aws_sesv2_email_identity.product["flagvane.dev"].dkim_signing_attributes[0].tokens
+  inbound_smtp_host = local.inbound_smtp_host
+
+  depends_on = [aws_ses_receipt_rule.inbound]
+}
+
+module "watchlamp_mail_records" {
+  source = "./modules/product-mail-records"
+
+  providers = {
+    aws = aws.watchlamp_dns
+  }
+
+  domain            = "watchlamp.dev"
+  zone_id           = local.product_domains["watchlamp.dev"].zone_id
+  dkim_tokens       = aws_sesv2_email_identity.product["watchlamp.dev"].dkim_signing_attributes[0].tokens
+  inbound_smtp_host = local.inbound_smtp_host
+
+  depends_on = [aws_ses_receipt_rule.inbound]
+}
+
+module "waxtrail_mail_records" {
+  source = "./modules/product-mail-records"
+
+  providers = {
+    aws = aws.waxtrail_dns
+  }
+
+  domain            = "waxtrail.dev"
+  zone_id           = local.product_domains["waxtrail.dev"].zone_id
+  dkim_tokens       = aws_sesv2_email_identity.product["waxtrail.dev"].dkim_signing_attributes[0].tokens
+  inbound_smtp_host = local.inbound_smtp_host
+
+  depends_on = [aws_ses_receipt_rule.inbound]
+}
+
+module "spanwake_mail_records" {
+  source = "./modules/product-mail-records"
+
+  providers = {
+    aws = aws.spanwake_dns
+  }
+
+  domain            = "spanwake.dev"
+  zone_id           = local.product_domains["spanwake.dev"].zone_id
+  dkim_tokens       = aws_sesv2_email_identity.product["spanwake.dev"].dkim_signing_attributes[0].tokens
   inbound_smtp_host = local.inbound_smtp_host
 
   depends_on = [aws_ses_receipt_rule.inbound]
