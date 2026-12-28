@@ -25,6 +25,11 @@ locals {
       zone_id       = "Z03984451EINX87ROMSEA"
       dns_role_name = "WebbPulse-Mail-Route53-Spanwake"
     }
+    "standupless.dev" = {
+      account_id    = "147741822161"
+      zone_id       = "Z0959274HZA1YYG39XL2"
+      dns_role_name = "WebbPulse-Mail-Route53-Standupless"
+    }
   }
 
   product_dns_role_arns = {
@@ -113,6 +118,21 @@ module "spanwake_mail_records" {
   domain            = "spanwake.dev"
   zone_id           = local.product_domains["spanwake.dev"].zone_id
   dkim_tokens       = aws_sesv2_email_identity.product["spanwake.dev"].dkim_signing_attributes[0].tokens
+  inbound_smtp_host = local.inbound_smtp_host
+
+  depends_on = [aws_ses_receipt_rule.inbound]
+}
+
+module "standupless_mail_records" {
+  source = "./modules/product-mail-records"
+
+  providers = {
+    aws = aws.standupless_dns
+  }
+
+  domain            = "standupless.dev"
+  zone_id           = local.product_domains["standupless.dev"].zone_id
+  dkim_tokens       = aws_sesv2_email_identity.product["standupless.dev"].dkim_signing_attributes[0].tokens
   inbound_smtp_host = local.inbound_smtp_host
 
   depends_on = [aws_ses_receipt_rule.inbound]
