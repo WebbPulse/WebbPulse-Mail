@@ -1,5 +1,8 @@
 # WebbPulse-Mail
-Terraform for the WebbPulse Mail account (007773500034): organization mail for webbpulse.com on SES - identities, the active receipt rule set, the inbound bucket, the forwarder Lambda, SNS and the SMTP user. State on the WebbPulse Terraform control plane workspace WebbPulse-Mail.
+
+Terraform for WebbPulse's email. It receives mail sent to webbpulse.com and the WebbPulse product domains with Amazon SES, forwards it to a mailbox, and provides the SMTP user that lets Gmail send as a webbpulse.com address. It also keeps a few store-only test inboxes that product end to end tests read.
+
+There is one environment, production, in the WebbPulse Mail account (007773500034). State and applies run on the WebbPulse Terraform control plane, in the workspace WebbPulse-Mail.
 
 ## Layout
 
@@ -12,6 +15,20 @@ Terraform for the WebbPulse Mail account (007773500034): organization mail for w
 - `terraform/smtp.tf`: the IAM user for Gmail send-as, allowed only `ses:SendRawEmail` with `ses:FromAddress` matching `*@webbpulse.com`.
 
 Only one receipt rule set can be active per account and region. This account's us-west-2 rule set belongs to this root; never activate another one here, and never apply this root's rule set in another product's account.
+
+## Changing it
+
+Branch from `main` and open a pull request into `main`; there is no staging. CI checks formatting, validity, lint, workflows and dependency pins, and `all-checks-passed` combines them. The control plane posts a speculative plan on the pull request. Read it before merging, because a merge applies it.
+
+To run the Terraform checks locally, you need access to the module registry at `terraform.webbpulse.com`:
+
+```
+cd terraform
+terraform fmt -check -recursive
+terraform init -backend=false -lockfile=readonly
+terraform validate
+tflint --init && tflint
+```
 
 ## Rotating the SMTP credential
 
